@@ -620,23 +620,43 @@ const emailService = {
 		}
 	},
 
-	// CF 发送：普通发送一次提交所有收件人，分开发送逐人调用并保存结果。
-	async *sendCloudflare(c, { separate, sendParams, saveParams }) {
+	// CF 发送：优先走 Cloudflare Email Sending；失败（如未验证收件人受限或域名未接入）且已配置 Resend Token 时自动回退到 Resend。
+	async *sendCloudflare(c, { separate, resendToken, sendParams, saveParams }) {
 		const recipientGroups = separate
 			? sendParams.receiveEmail.map(address => [address])
 			: [sendParams.receiveEmail];
 		for (const receiveEmail of recipientGroups) {
 			let result;
+			let sentViaCloudflare = true;
 			try {
 				result = await this.sendByCloudflareEmail(c, { ...sendParams, receiveEmail });
-			} catch (error) {
-				if (!separate) throw error;
-				// 分开发送遇到渠道错误即停止，已成功的记录由入口汇总。
-				yield { error: { message: error.message } };
-				return;
+			} catch (cfError) {
+				if (!resendToken) {
+					if (!separate) throw cfError;
+					// 分开发送遇到渠道错误即停止，已成功的记录由入口汇总。
+					yield { error: { message: cfError.message } };
+					return;
+				}
+				console.warn('Cloudflare email sending failed, falling back to Resend:', cfError?.message || cfError);
+				sentViaCloudflare = false;
+				try {
+					result = await this.sendByResend(resendToken, { ...sendParams, receiveEmail });
+				} catch (resendError) {
+					if (!separate) throw resendError;
+					yield { error: { message: resendError.message } };
+					return;
+				}
+				if (result?.error) {
+					if (!separate) throw new BizError(result.error.message);
+					yield { error: result.error };
+					return;
+				}
 			}
 			const emailResult = await this.saveSentEmail(c, {
-				...saveParams, receiveEmail, providerId: result.data.id
+				...saveParams,
+				useCloudflareEmail: sentViaCloudflare,
+				receiveEmail,
+				providerId: result.data?.id
 			});
 			yield { emails: [emailResult] };
 		}

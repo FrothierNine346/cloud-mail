@@ -13,8 +13,15 @@ import telegramService from '../service/telegram-service';
 import aiService from '../service/ai-service';
 import webhookService from '../service/webhook-service';
 import { notifyMailWs } from '../websocket/notify';
+import { antiSpoofGate } from './anti-spoof';
 
 export async function email(message, env, ctx) {
+
+	const spoofReason = antiSpoofGate(message);
+	if (spoofReason) {
+		message.setReject(spoofReason);
+		return;
+	}
 
 	try {
 
@@ -224,8 +231,9 @@ function checkBlock(blackSubjectStr, blackContentStr, blackFromStr, email) {
 		}
 	}
 
+	const fromAddress = email.from?.address || '';
 	for (const blackFrom of blackFromList) {
-		if (email.from.address === blackFrom || emailUtils.getDomain(email.from.address) === blackFrom) {
+		if (fromAddress && (fromAddress === blackFrom || emailUtils.getDomain(fromAddress) === blackFrom)) {
 			return true
 		}
 	}

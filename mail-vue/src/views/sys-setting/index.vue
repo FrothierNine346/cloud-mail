@@ -177,12 +177,15 @@
                              v-model="setting.noRecipient"/>
                 </div>
               </div>
-              <div class="setting-item">
-                <div><span>{{ setting.hasCfEmail ? $t('cloudflareEmailSending') : $t('resendToken') }}</span></div>
-                <div v-if="setting.hasCfEmail">
+              <div class="setting-item" v-if="setting.hasCfEmail">
+                <div><span>{{ $t('cloudflareEmailSending') }}</span></div>
+                <div>
                   <span>{{ $t('enabled') }}</span>
                 </div>
-                <div v-else>
+              </div>
+              <div class="setting-item">
+                <div><span>{{ $t('resendToken') }}</span></div>
+                <div>
                   <el-button class="opt-button" style="margin-top: 0" @click="openResendList" size="small"
                              type="primary">
                     <Icon icon="ic:round-list" width="18" height="18"/>

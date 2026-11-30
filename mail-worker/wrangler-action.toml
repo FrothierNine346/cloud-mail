@@ -23,6 +23,9 @@ binding = "r2"
 bucket_name = "${R2_BUCKET_NAME}"
 
 [[send_email]]
+name = "email"			# Cloudflare Email Sending; used first if configured
+
+[[send_email]]
 name = "forward"		# Forward in-app mail to other verified addresses; not limited to one address
 
 [ai]

@@ -247,6 +247,7 @@ import {useI18n} from "vue-i18n";
 import {EmailUnreadEnum} from "@/enums/email-enum.js";
 import { UseVirtualList } from '@vueuse/components'
 import { useScroll } from '@vueuse/core'
+import { escapeHtml } from '@/utils/email-html.js'
 
 const props = defineProps({
   getEmailList: Function,
@@ -943,14 +944,6 @@ function loadData() {
   getEmailList()
 }
 
-
-function escapeHtml(value) {
-  return String(value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-}
 
 function renderHighlight(value) {
   const text = value == null ? '' : String(value)
